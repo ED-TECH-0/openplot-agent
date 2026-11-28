@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OpenPlot</title>
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230d1322'/%3E%3Cpath d='M5 22c4-9 9-12 22-9' fill='none' stroke='%236fb8ff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='13' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles/spatial.css">
+</head>
+<body data-scene="dusk" data-view="chat">
+<div class="scene" aria-hidden="true"><i class="orb a"></i><i class="orb b"></i><i class="orb c"></i><i class="beam"></i><i class="floor"></i></div>
+
+<div class="stage" id="stage">
+  <nav class="orn" id="orn" aria-label="Sections">
+    <button data-go="chat" data-tip="Chat" aria-label="Chat"></button>
+    <button data-go="chats" data-tip="History" aria-label="History"></button>
+    <button data-go="providers" data-tip="Providers" aria-label="Providers"></button>
+    <button data-go="tools" data-tip="Tools and MCP" aria-label="Tools and MCP"></button>
+    <button data-go="skills" data-tip="Skills" aria-label="Skills"></button>
+    <button data-go="files" data-tip="Files" aria-label="Files"></button>
+    <button data-go="settings" data-tip="Settings" aria-label="Settings"></button>
+  </nav>
+
+  <section class="win win-left" id="winL" aria-label="Library">
+    <div class="whead"><div class="brand" id="brandL"></div></div>
+    <div class="segwrap"><div class="seg" id="segL"><button data-go="chats">History</button><button data-go="providers">Providers</button></div></div>
+    <div class="pane" id="pane-chats"></div>
+    <div class="pane" id="pane-providers" hidden></div>
+    <i class="grab"></i>
+  </section>
+
+  <main class="win win-chat" id="winC" aria-label="Chat">
+    <header class="whead chead">
+      <div class="ctitle" id="ctitle">New chat</div>
+      <select id="provSel" class="sel" aria-label="Provider"></select>
+      <input id="modelIn" class="sel model" list="modelList" placeholder="Model name" spellcheck="false" autocomplete="off" aria-label="Model">
+      <datalist id="modelList"></datalist>
+      <button class="ibtn" id="btnExport" title="Export chat" aria-label="Export chat"></button>
+      <button class="ibtn" id="btnNew" title="New chat" aria-label="New chat"></button>
+    </header>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer" id="composer">
+      <div class="pend" id="pend" hidden></div>
+      <textarea id="input" rows="1" placeholder="Ask anything, drop files, or paste an image" aria-label="Message"></textarea>
+      <div class="crow">
+        <button class="ibtn" id="btnAttach" title="Attach files" aria-label="Attach files"></button>
+        <button class="ibtn" id="btnMic" title="Voice input" aria-label="Voice input"></button>
+        <input type="file" id="file" multiple hidden>
+        <span class="spacer"></span>
+        <button class="send" id="btnSend" aria-label="Send"></button>
+      </div>
+    </div>
+    <i class="grab"></i>
+  </main>
+
+  <section class="win win-right" id="winR" aria-label="Studio">
+    <div class="whead"><div class="brand" id="brandR"></div></div>
+    <div class="segwrap"><div class="seg" id="segR">
+      <button data-go="tools">Tools</button><button data-go="skills">Skills</button><button data-go="files">Files</button><button data-go="settings">Settings</button>
+    </div></div>
+    <div class="pane" id="pane-tools"></div>
+    <div class="pane" id="pane-skills" hidden></div>
+    <div class="pane" id="pane-files" hidden></div>
+    <div class="pane" id="pane-settings" hidden></div>
+    <i class="grab"></i>
+  </section>
+</div>
+<div class="toasts" id="toasts"></div>
+<input type="file" id="importFile" hidden>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
