@@ -22,6 +22,7 @@ export const PRESETS = {
 };
 PRESETS.autopilot = [
   { tool: 'export_file', action: 'ask' }, { tool: 'import_file', action: 'ask' },
+  { tool: 'skill_manage', action: 'ask' },
   { tool: 'web_fetch', action: 'ask', remember: 'host' }, { tool: 'mcp:*', action: 'ask', remember: 'tool' },
   { tool: 'bash', match: '\\brm\\s+-[a-z]*r[a-z]*f?[a-z]*\\s+(/|/workspace/?)\\s*($|[;&|])', action: 'ask', reason: 'Deletes the whole workspace or root' },
   { tool: '*', action: 'allow' },

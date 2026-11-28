@@ -3,7 +3,7 @@ import { $, $$ } from '../core/utils.js';
 import { closeMenu } from './menu.js';
 
 export const TABS_L = ['chats', 'providers'];
-export const TABS_R = ['tools', 'skills', 'files', 'settings'];
+export const TABS_R = ['tools', 'vm', 'skills', 'files', 'settings'];
 
 export function view(v) {
   document.body.dataset.view = v;

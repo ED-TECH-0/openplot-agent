@@ -13,6 +13,7 @@ import { toast } from './toast.js';
 import { menu } from './menu.js';
 import { go } from './nav.js';
 import { renderChats, renderProviders, newChat } from './library.js';
+import { runAgentTurn, undoLastTurn } from './vm-panel.js';
 
 const act = (a, ic, tip) => `<button class="mini" data-act="${a}" title="${tip}" aria-label="${tip}">${icon(ic, 15)}</button>`;
 
@@ -39,6 +40,19 @@ export function renderHeader() {
   const p = prov(c.provider);
   $('#modelList').innerHTML = (p ? p.models : []).map((m) => `<option value="${esc(m)}">`).join('');
   $('#modelIn').value = c.model || '';
+  const amBtn = $('#btnAgentMode');
+  const pmBtn = $('#btnPlanMode');
+  const undoBtn = $('#btnUndo');
+  if (amBtn) {
+    const on = !!state.settings.agentMode;
+    amBtn.textContent = on ? 'Agent' : 'Chat';
+    amBtn.classList.toggle('pri', on);
+  }
+  if (pmBtn) {
+    pmBtn.hidden = !state.settings.agentMode;
+    pmBtn.textContent = state.settings.planMode ? 'Plan' : 'Build';
+  }
+  if (undoBtn) undoBtn.hidden = !state.settings.agentMode;
 }
 
 function heroHTML() {
@@ -72,7 +86,14 @@ function msgInner(m, c) {
   const { think, body } = splitThink(m.content || '');
   const reasoning = ((m.reasoning || '') + (think ? (m.reasoning ? '\n' : '') + think : '')).trim();
   const live = !!m._live;
-  let html = `<div class="who"><b>${esc(m.provider || 'Assistant')}</b><span>${esc(m.model || '')}</span></div>`;
+  const metaTxt = m.agentMeta ? ` · ${m.agentMeta.steps}/${m.agentMeta.maxSteps} steps · ${Math.round((m.agentMeta.tokens / Math.max(1, m.agentMeta.windowTokens)) * 100)}% ctx · ${m.agentMeta.elapsedSec}s` : '';
+  let html = `<div class="who"><b>${esc(m.provider || 'Assistant')}</b><span>${esc(m.model || '')}${esc(metaTxt)}</span></div>`;
+  if (live && m.agentStatus && !(m.tools || []).length && !m.content) {
+    html += `<div class="live-think">${esc(m.agentStatus)}</div>`;
+  }
+  if (m.todos?.length) {
+    html += `<div class="card" style="padding:10px 14px;margin-bottom:10px"><div class="t1" style="font-size:12.5px;margin-bottom:6px">Tasks</div>${m.todos.map((td) => `<div class="t2" style="color:${td.status === 'completed' ? 'var(--ok)' : td.status === 'in_progress' ? 'var(--accent)' : 'var(--text2)'}">${td.status === 'completed' ? '✓' : td.status === 'in_progress' ? '▶' : '○'} ${esc(td.content)}</div>`).join('')}</div>`;
+  }
   if (reasoning) {
     html += live && !body.trim()
       ? `<div class="live-think">Thinking: ${esc(reasoning.slice(-160))}</div>`
@@ -127,7 +148,9 @@ export async function runTurn(chat) {
   ui.ctrl = new AbortController();
   const signal = ui.ctrl.signal;
   try {
-    if (p.kind === 'anthropic') {
+    if (state.settings.agentMode) {
+      await runAgentTurn(chat, p, am, signal, kick);
+    } else if (p.kind === 'anthropic') {
       await streamAnthropic(p, chat, am, signal, kick);
     } else {
       const tools = buildTools();
@@ -179,6 +202,12 @@ export async function send() {
   const input = $('#input');
   const text = input.value.trim();
   if (!text && !ui.pending.length) return;
+  if (text === '/clear') {
+    input.value = '';
+    autosize();
+    newChat();
+    return;
+  }
   const chat = cur();
   const p = prov(chat.provider);
   if (!p) { toast('Choose a provider first'); return; }
@@ -325,6 +354,19 @@ export function bindChatEvents() {
 
   $('#btnNew').onclick = newChat;
   $('#btnExport').onclick = (e) => exportChatMenu(e.currentTarget);
+  $('#btnAgentMode')?.addEventListener('click', () => {
+    state.settings.agentMode = !state.settings.agentMode;
+    save();
+    renderHeader();
+    toast(state.settings.agentMode ? 'Agent mode ON (Linux VM)' : 'Chat mode ON');
+  });
+  $('#btnPlanMode')?.addEventListener('click', () => {
+    state.settings.planMode = !state.settings.planMode;
+    save();
+    renderHeader();
+    toast(state.settings.planMode ? 'Plan mode (read-only)' : 'Build mode (full tools)');
+  });
+  $('#btnUndo')?.addEventListener('click', () => undoLastTurn());
   $('#btnAttach').onclick = () => $('#file').click();
   $('#file').addEventListener('change', (e) => {
     addFiles(e.target.files);

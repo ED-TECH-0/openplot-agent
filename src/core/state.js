@@ -25,7 +25,13 @@ export function loadState() {
     skills: s.skills || SKILL_PRESETS.map((k) => ({ ...k, id: uid() })),
     mcp: s.mcp || [],
     builtin: { get_current_time: true, calculate: true, fetch_url: true, create_file: true, ...(s.builtin || {}) },
-    settings: { scene: 'dusk', system: '', temp: '', maxTokens: '', proxy: '', proxyToken: '', lang: 'en-US', lastProvider: '', lastModel: '', ...(s.settings || {}) },
+    settings: {
+      scene: 'dusk', system: '', temp: '', maxTokens: '', proxy: '', proxyToken: '', lang: 'en-US',
+      lastProvider: '', lastModel: '',
+      agentMode: false, planMode: false, permPreset: 'ask-on-bridge',
+      vmRamMB: 256, vmNet: false, netAllowlist: 'dl-cdn.alpinelinux.org,pypi.org,files.pythonhosted.org,registry.npmjs.org,github.com,raw.githubusercontent.com',
+      ...(s.settings || {}),
+    },
   };
 }
 

@@ -57,7 +57,7 @@ function readBody(req) {
   });
 }
 
-async function proxy(req, res) {
+async function proxy(req, res, urlObj) {
   cors(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (TOKEN && req.headers['x-openplot-token'] !== TOKEN) {
@@ -65,9 +65,9 @@ async function proxy(req, res) {
     return res.end(JSON.stringify({ error: 'Missing or wrong proxy access token' }));
   }
   let target;
-  try { target = new URL(req.headers['x-target-url'] || ''); } catch (e) {
+  try { target = new URL(req.headers['x-target-url'] || urlObj?.searchParams?.get('url') || ''); } catch (e) {
     res.writeHead(400, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify({ error: 'x-target-url header is missing or invalid' }));
+    return res.end(JSON.stringify({ error: 'Target URL is missing or invalid' }));
   }
   if (!hostAllowed(target)) {
     res.writeHead(403, { 'content-type': 'application/json' });
@@ -99,7 +99,20 @@ async function proxy(req, res) {
   }
 }
 
-const INDEX = path.join(__dirname, 'index.html');
+const ROOT = path.resolve(__dirname);
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.bin': 'application/octet-stream',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+};
+
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/proxy/health') {
@@ -107,14 +120,25 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ openplot: true, token: !!TOKEN }));
   }
-  if (url.pathname === '/proxy') return proxy(req, res);
-  if (url.pathname === '/' || url.pathname === '/index.html') {
-    return fs.readFile(INDEX, (err, data) => {
-      if (err) { res.writeHead(500); return res.end('index.html not found next to server.js'); }
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-      res.end(data);
-    });
+  if (url.pathname === '/proxy' || url.pathname === '/cors') return proxy(req, res, url);
+
+  let rel = decodeURIComponent(url.pathname);
+  if (rel === '/') rel = '/index.html';
+  const filePath = path.resolve(ROOT, rel.replace(/^\/+/, ''));
+  if (!filePath.startsWith(ROOT + path.sep) && filePath !== ROOT) {
+    res.writeHead(403, { 'content-type': 'text/plain' });
+    return res.end('Forbidden');
   }
-  res.writeHead(404, { 'content-type': 'text/plain' });
-  res.end('Not found');
+  fs.stat(filePath, (err, st) => {
+    if (err || !st.isFile()) {
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      return res.end('Not found');
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, {
+      'content-type': MIME_TYPES[ext] || 'application/octet-stream',
+      'cache-control': 'no-cache',
+    });
+    fs.createReadStream(filePath).pipe(res);
+  });
 }).listen(PORT, () => console.log(`OpenPlot running on http://localhost:${PORT}`));

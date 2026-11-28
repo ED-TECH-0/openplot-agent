@@ -43,8 +43,9 @@ export default {
       return json({ error: 'Missing or wrong proxy access token' }, 401);
 
     let target;
-    try { target = new URL(req.headers.get('x-target-url') || ''); }
-    catch (e) { return json({ error: 'x-target-url header is missing or invalid' }, 400); }
+    const reqUrl = new URL(req.url);
+    try { target = new URL(req.headers.get('x-target-url') || reqUrl.searchParams.get('url') || ''); }
+    catch (e) { return json({ error: 'Target URL is missing or invalid' }, 400); }
 
     const extra = (env.ALLOW_HOSTS || '').split(',').map(s => s.trim()).filter(Boolean);
     const allowAny = extra.includes('*');

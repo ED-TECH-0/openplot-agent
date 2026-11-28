@@ -6,6 +6,7 @@ import { go, syncNav, applyScene } from './ui/nav.js';
 import { renderHeader, renderMsgs, bindChatEvents } from './ui/chat.js';
 import { renderChats, renderProviders, newChat, setLibraryChatCallbacks, bindLibraryEvents } from './ui/library.js';
 import { renderTools, renderSkills, renderFiles, renderSettings, setStudioImportCallback, bindStudioEvents } from './ui/studio.js';
+import { renderVmPane, bindVmPaneEvents } from './ui/vm-panel.js';
 import { autosize } from './features/voice.js';
 
 function renderAll() {
@@ -14,6 +15,7 @@ function renderAll() {
   renderChats();
   renderProviders();
   renderTools();
+  renderVmPane();
   renderSkills();
   renderFiles();
   renderSettings();
@@ -80,10 +82,11 @@ function initParallax() {
 function boot() {
   $('#brandL').innerHTML = `${LOGO}<span>OpenPlot</span>`;
   $('#brandR').innerHTML = `${LOGO}<span>Studio</span>`;
-  const ic = { chat: 'chat', chats: 'history', providers: 'cpu', tools: 'plug', skills: 'spark', files: 'down', settings: 'sliders' };
+  const ic = { chat: 'chat', chats: 'history', providers: 'cpu', tools: 'plug', vm: 'code', skills: 'spark', files: 'down', settings: 'sliders' };
   $$('#orn button').forEach((b) => { b.innerHTML = icon(ic[b.dataset.go], 22); });
   $('#btnExport').innerHTML = icon('down', 18);
   $('#btnNew').innerHTML = icon('plus', 18);
+  if ($('#btnUndo')) $('#btnUndo').innerHTML = icon('refresh', 18);
   $('#btnAttach').innerHTML = icon('clip', 18);
   $('#btnMic').innerHTML = icon('mic', 18);
   $('#btnSend').innerHTML = icon('arrowup', 20);
@@ -99,6 +102,7 @@ function boot() {
   bindGlobalEvents();
   bindLibraryEvents();
   bindStudioEvents();
+  bindVmPaneEvents();
   bindChatEvents();
 
   renderAll();

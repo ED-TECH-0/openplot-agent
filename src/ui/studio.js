@@ -13,6 +13,7 @@ import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { openModal } from './modal.js';
 import { applyScene } from './nav.js';
+import { setPermissionPreset, clearAllSnapshots } from './vm-panel.js';
 
 let onDataImported = () => {};
 export function setStudioImportCallback(fn) {
@@ -133,6 +134,11 @@ export function renderSettings() {
   <label class="lbl">System prompt</label><textarea class="inp prose" data-s="system" placeholder="Optional instructions sent with every chat">${esc(s.system)}</textarea>
   <div class="gridtwo"><div><label class="lbl">Temperature</label><input class="inp" data-s="temp" type="number" min="0" max="2" step="0.1" placeholder="Auto" value="${esc(s.temp)}"></div><div><label class="lbl">Max tokens</label><input class="inp" data-s="maxTokens" type="number" min="0" step="100" placeholder="Auto" value="${esc(s.maxTokens)}"></div></div>
   <label class="lbl">Voice input and read-aloud language</label><select class="sel" data-s="lang">${LANGS.map((l) => `<option value="${l[0]}" ${s.lang === l[0] ? 'selected' : ''}>${l[1]}</option>`).join('')}</select>
+  <div class="sec">Agent &amp; Linux VM</div>
+  <div class="gridtwo">
+    <div><label class="lbl">Permission preset</label><select class="sel" data-s="permPreset"><option value="ask-on-bridge" ${s.permPreset === 'ask-on-bridge' ? 'selected' : ''}>Ask on bridge (default)</option><option value="strict" ${s.permPreset === 'strict' ? 'selected' : ''}>Strict (ask everything)</option><option value="autopilot" ${s.permPreset === 'autopilot' ? 'selected' : ''}>Autopilot (guest auto)</option></select></div>
+    <div><label class="lbl">VM RAM (MB)</label><select class="sel" data-s="vmRamMB"><option value="128" ${Number(s.vmRamMB) === 128 ? 'selected' : ''}>128 MB</option><option value="256" ${Number(s.vmRamMB) === 256 ? 'selected' : ''}>256 MB</option><option value="512" ${Number(s.vmRamMB) === 512 ? 'selected' : ''}>512 MB</option></select></div>
+  </div>
   <div class="sec">Proxy</div>
   <label class="lbl">Proxy URL</label><input class="inp" data-s="proxy" placeholder="${ui.autoProxy ? 'Using this site\'s built-in /proxy' : 'https://your-worker.workers.dev'}" value="${esc(s.proxy)}" spellcheck="false">
   <label class="lbl">Proxy access token (if you set one)</label><input class="inp" data-s="proxyToken" type="password" value="${esc(s.proxyToken)}" autocomplete="off">
@@ -261,6 +267,7 @@ export function bindStudioEvents() {
     const t = e.target;
     if (!t.dataset.s) return;
     state.settings[t.dataset.s] = t.value;
+    if (t.dataset.s === 'permPreset') setPermissionPreset(t.value);
     save();
   });
 
@@ -301,7 +308,8 @@ export function bindStudioEvents() {
       $('#importFile').accept = '.json';
       $('#importFile').click();
     } else if (a === 'data-reset') {
-      if (confirm('Delete all chats, keys, skills and files from this browser?')) {
+      if (confirm('Delete all chats, keys, skills, files, and VM snapshots from this browser?')) {
+        await clearAllSnapshots();
         store.del('openplot.v1');
         location.reload();
       }
