@@ -1,0 +1,3 @@
+v86_npm=0.5.494
+v86_git_commit=3d290f2fcdde31e41a70374fc87fc6ba19bc6849
+alpine_base=i386/alpine:3.21.0

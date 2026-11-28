@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenPlot VM Smoke Test</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0b1020; color: #eef2f8; margin: 24px; }
+  #vm-screen { background: #000; display: inline-block; border: 1px solid #334; margin-bottom: 16px; }
+  #vm-screen div { white-space: pre; font: 14px/14px monospace; }
+  #log { background: #11172a; border: 1px solid #334; padding: 12px; border-radius: 8px; max-height: 260px; overflow: auto; font: 13px/1.5 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h1>OpenPlot VM Smoke Test (M1)</h1>
+  <div id="status">Starting...</div>
+  <div id="vm-screen"><div style="white-space:pre;font:14px monospace;line-height:14px"></div><canvas style="display:none"></canvas></div>
+  <pre id="log"></pre>
+
+  <script src="vm/libv86.js"></script>
+  <script type="module">
+    import { bootVM } from './vm/boot.js';
+    import { formatExecResult } from './src/vm/vm-driver.js';
+
+    const status = document.getElementById('status');
+    const log = document.getElementById('log');
+    const append = (s) => { log.textContent += s + '\n'; };
+
+    const t0 = performance.now();
+    try {
+      const { vm } = await bootVM({
+        screenContainer: document.getElementById('vm-screen'),
+        onProgress: (p) => {
+          status.textContent = `${p.stage}: ${p.message}`;
+          append(`[${Math.round(performance.now() - t0)} ms] ${p.stage}: ${p.message}`);
+        },
+      });
+      const bootMs = Math.round(performance.now() - t0);
+      append(`READY in ${bootMs} ms`);
+      const r = await vm.exec('uname -a && python3 --version', { timeoutMs: 20000 });
+      append(formatExecResult(r));
+    } catch (e) {
+      status.textContent = 'FAILED: ' + e.message;
+      append('ERROR: ' + (e.stack || e.message));
+    }
+  </script>
+</body>
+</html>
