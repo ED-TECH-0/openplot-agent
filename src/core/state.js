@@ -18,7 +18,7 @@ export function loadState() {
   const providers = PRESETS.map((p) => {
     const old = saved.get(p.id) || {};
     const merged = { ...p, key: '', useProxy: !!p.proxy, models: [], ...old };
-    if (!merged.key && !p.noKey) merged.models = [];
+    if (!merged.modelsFetched) merged.models = [];
     return merged;
   });
   const custom = (s.providers || []).filter((p) => p.custom);

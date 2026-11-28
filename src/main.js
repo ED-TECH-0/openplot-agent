@@ -6,7 +6,7 @@ import { go, syncNav, applyScene } from './ui/nav.js';
 import { renderHeader, renderMsgs, bindChatEvents } from './ui/chat.js';
 import { renderChats, renderProviders, newChat, setLibraryChatCallbacks, bindLibraryEvents, fetchModels } from './ui/library.js';
 import { renderTools, renderSkills, renderFiles, renderSettings, setStudioImportCallback, bindStudioEvents } from './ui/studio.js';
-import { renderVmPane, bindVmPaneEvents } from './ui/vm-panel.js';
+import { renderVmPane, bindVmPaneEvents, ensureVmBooted } from './ui/vm-panel.js';
 import { autosize } from './features/voice.js';
 
 function renderAll() {
@@ -112,6 +112,11 @@ function boot() {
   if (activeProv && !activeProv.models.length && (activeProv.key || activeProv.noKey || activeProv.custom)) {
     fetchModels(activeProv, { silent: true });
   }
+
+  // Auto-boot Alpine Linux VM on startup when image manifest is present
+  fetch('vm/alpine-fs.json', { method: 'HEAD' })
+    .then((r) => { if (r.ok) return ensureVmBooted(); })
+    .catch(() => {});
 
   fetch('proxy/health')
     .then((r) => (r.ok ? r.json() : null))

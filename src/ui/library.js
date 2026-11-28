@@ -78,6 +78,7 @@ export async function fetchModels(p, { fetcher = net, silent = false } = {}) {
     const ids = (j.data || j.models || []).map((x) => (typeof x === 'string' ? x : x.id || x.name)).filter(Boolean).map((s) => String(s).replace(/^models\//, ''));
     if (!ids.length) throw new Error('No models returned');
     p.models = [...new Set(ids)].sort();
+    p.modelsFetched = true;
     const c = cur();
     if (c.provider === p.id && (!c.model || !p.models.includes(c.model))) {
       c.model = p.models[0];

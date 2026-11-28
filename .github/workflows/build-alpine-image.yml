@@ -2,6 +2,10 @@ name: Build Alpine v86 Image
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'vm/image/**'
+      - '.github/workflows/build-alpine-image.yml'
 
 permissions:
   contents: write
