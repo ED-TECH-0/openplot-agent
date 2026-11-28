@@ -1,10 +1,10 @@
-import { state, ui, newChatObj } from './core/state.js';
+import { state, ui, newChatObj, cur, prov } from './core/state.js';
 import { $, $$ } from './core/utils.js';
 import { icon, LOGO } from './ui/icons.js';
 import { toast } from './ui/toast.js';
 import { go, syncNav, applyScene } from './ui/nav.js';
 import { renderHeader, renderMsgs, bindChatEvents } from './ui/chat.js';
-import { renderChats, renderProviders, newChat, setLibraryChatCallbacks, bindLibraryEvents } from './ui/library.js';
+import { renderChats, renderProviders, newChat, setLibraryChatCallbacks, bindLibraryEvents, fetchModels } from './ui/library.js';
 import { renderTools, renderSkills, renderFiles, renderSettings, setStudioImportCallback, bindStudioEvents } from './ui/studio.js';
 import { renderVmPane, bindVmPaneEvents } from './ui/vm-panel.js';
 import { autosize } from './features/voice.js';
@@ -107,6 +107,11 @@ function boot() {
 
   renderAll();
   initParallax();
+
+  const activeProv = prov(cur().provider);
+  if (activeProv && !activeProv.models.length && (activeProv.key || activeProv.noKey || activeProv.custom)) {
+    fetchModels(activeProv, { silent: true });
+  }
 
   fetch('proxy/health')
     .then((r) => (r.ok ? r.json() : null))

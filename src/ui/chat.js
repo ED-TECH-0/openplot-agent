@@ -43,20 +43,20 @@ export function renderHeader() {
   const sel = $('#modelSel');
   const inp = $('#modelIn');
   if (sel && inp) {
+    sel.hidden = false;
+    inp.hidden = true;
     if (models.length) {
-      const inList = models.includes(c.model);
-      sel.hidden = false;
+      if (!models.includes(c.model)) {
+        c.model = models[0];
+        state.settings.lastModel = c.model;
+        save();
+      }
       sel.innerHTML = models.map((m) => `<option value="${esc(m)}" ${m === c.model ? 'selected' : ''}>${esc(m)}</option>`).join('')
-        + `<option value="__custom__" ${!inList && c.model ? 'selected' : ''}>Custom model...</option>`;
-      inp.hidden = inList || !c.model;
-      if (!inList && c.model) inp.value = c.model;
+        + '<option value="__custom__">Custom model...</option>';
     } else {
-      sel.hidden = true;
-      inp.hidden = false;
-      inp.value = c.model || '';
+      const label = (p && (p.key || p.noKey || p.custom)) ? 'Fetch models...' : 'Add key to load models';
+      sel.innerHTML = `<option value="">${label}</option><option value="__custom__">Enter custom model...</option>`;
     }
-  } else if (inp) {
-    inp.value = c.model || '';
   }
   const amBtn = $('#btnAgentMode');
   const pmBtn = $('#btnPlanMode');
@@ -373,8 +373,16 @@ export function bindChatEvents() {
     const v = e.target.value;
     if (v === '__custom__') {
       const inp = $('#modelIn');
+      $('#modelSel').hidden = true;
       inp.hidden = false;
+      inp.value = cur().model || '';
       inp.focus();
+      return;
+    }
+    if (!v) {
+      const p = prov(cur().provider);
+      if (p && (p.key || p.noKey || p.custom)) fetchModels(p);
+      else if (p) { ui.openProv = p.id; renderProviders(); go('providers'); }
       return;
     }
     cur().model = v;
