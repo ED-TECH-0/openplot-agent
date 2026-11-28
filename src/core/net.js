@@ -8,7 +8,7 @@ export function net(url, init = {}, useProxy = false) {
   if (!useProxy) return fetch(url, init);
   const px = proxyBase();
   if (!px) {
-    throw new Error('This request needs the proxy because the provider blocks direct browser calls. Add a Proxy URL in Settings, or host OpenPlot with server.js (see README).');
+    throw new Error('This provider (e.g. NVIDIA NIM) blocks direct browser CORS calls. Add a Cloudflare Worker Proxy URL in Studio → Settings → Proxy (using worker.js), or use a direct provider (Google Gemini, OpenAI, OpenRouter, Groq, Anthropic, Ollama, Unsloth).');
   }
   const headers = { ...(init.headers || {}), 'x-target-url': url };
   if (state.settings.proxyToken) headers['x-openplot-token'] = state.settings.proxyToken;
