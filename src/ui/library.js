@@ -48,15 +48,19 @@ export function renderProviders() {
   }).join('') + `<button class="btn full" data-act="prov-add">${icon('plus', 16)}Add custom provider</button><div class="note">Keys stay in this browser's storage and are only sent to the provider you chat with (or to your own proxy).</div>`;
 }
 
-export async function fetchModels(p) {
-  const st = $(`#st-${p.id}`);
+export async function fetchModels(p, { fetcher = net, silent = false } = {}) {
+  const st = typeof document !== 'undefined' ? $(`#st-${p.id}`) : null;
   const say = (t, c) => {
     if (st) {
       st.textContent = t;
       st.className = `status ${c || ''}`;
     }
   };
-  say(`Contacting ${p.name}...`);
+  if (!p.key && !p.noKey && !p.custom) {
+    say('Paste an API key first to fetch models.', 'bad');
+    return [];
+  }
+  say(`Fetching models from ${p.name}...`);
   try {
     const headers = {};
     if (p.kind === 'anthropic') {
@@ -66,19 +70,36 @@ export async function fetchModels(p) {
     } else if (p.key) {
       headers.authorization = `Bearer ${p.key}`;
     }
-    const r = await net(`${p.base.replace(/\/+$/, '')}/models${p.kind === 'anthropic' ? '?limit=100' : ''}`, { headers }, p.useProxy);
+    const r = await fetcher(`${p.base.replace(/\/+$/, '')}/models${p.kind === 'anthropic' ? '?limit=100' : ''}`, { headers }, p.useProxy);
     if (!r.ok) throw new Error(await errText(r));
     const j = await r.json();
     const ids = (j.data || j.models || []).map((x) => (typeof x === 'string' ? x : x.id || x.name)).filter(Boolean).map((s) => String(s).replace(/^models\//, ''));
     if (!ids.length) throw new Error('No models returned');
     p.models = [...new Set(ids)].sort();
+    const c = cur();
+    if (c.provider === p.id && (!c.model || !p.models.includes(c.model))) {
+      c.model = p.models[0];
+      state.settings.lastModel = c.model;
+    }
     save();
     say(`Key works. ${p.models.length} models loaded.`, 'ok');
-    const ta = $(`[data-pid="${p.id}"] textarea[data-f=models]`);
-    if (ta) ta.value = p.models.join('\n');
-    chatCallbacks.renderHeader();
+    if (typeof document !== 'undefined') {
+      const card = $(`[data-pid="${p.id}"]`);
+      if (card) {
+        const ta = $('textarea[data-f=models]', card);
+        if (ta) ta.value = p.models.join('\n');
+        const sub = $('.psub', card);
+        if (sub) sub.textContent = `${p.key ? 'Key saved' : p.noKey ? 'No key needed' : 'No key yet'}, ${p.models.length} models`;
+      }
+      chatCallbacks.renderHeader();
+    }
+    if (!silent) toast(`${p.name}: ${p.models.length} models loaded`);
+    return p.models;
   } catch (e) {
-    say(friendlyError(e, p), 'bad');
+    const msg = friendlyError(e, p);
+    say(msg, 'bad');
+    if (!silent) toast(`${p.name}: ${msg.split('\n')[0]}`, 3500);
+    return [];
   }
 }
 
@@ -153,11 +174,14 @@ export function bindLibraryEvents() {
     } else if (a === 'prov-use') {
       const c = cur();
       c.provider = p.id;
-      c.model = p.models[0] || c.model;
+      c.model = p.models[0] || '';
+      state.settings.lastProvider = p.id;
+      state.settings.lastModel = c.model;
       save();
       chatCallbacks.renderHeader();
       view('chat');
       toast(`Using ${p.name}`);
+      if (!p.models.length && (p.key || p.noKey || p.custom)) fetchModels(p, { silent: true });
     } else if (a === 'prov-del') {
       state.providers = state.providers.filter((x) => x.id !== p.id);
       ui.openProv = null;
@@ -167,6 +191,7 @@ export function bindLibraryEvents() {
     }
   });
 
+  let keyFetchTimer = null;
   $('#pane-providers').addEventListener('input', (e) => {
     const t = e.target;
     const card = t.closest('[data-pid]');
@@ -183,6 +208,13 @@ export function bindLibraryEvents() {
       const d = $('.dot', card);
       if (d) d.className = `dot ${p.key || p.noKey ? 'ok' : ''}`;
       if (t.dataset.f === 'models') chatCallbacks.renderHeader();
+      if (t.dataset.f === 'key') {
+        chatCallbacks.renderHeader();
+        clearTimeout(keyFetchTimer);
+        if (v.length >= 8) {
+          keyFetchTimer = setTimeout(() => fetchModels(p, { silent: true }), 500);
+        }
+      }
     }
   });
 

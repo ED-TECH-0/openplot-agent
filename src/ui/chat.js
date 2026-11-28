@@ -12,7 +12,7 @@ import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { menu } from './menu.js';
 import { go } from './nav.js';
-import { renderChats, renderProviders, newChat } from './library.js';
+import { renderChats, renderProviders, newChat, fetchModels } from './library.js';
 import { runAgentTurn, undoLastTurn } from './vm-panel.js';
 
 const act = (a, ic, tip) => `<button class="mini" data-act="${a}" title="${tip}" aria-label="${tip}">${icon(ic, 15)}</button>`;
@@ -36,10 +36,28 @@ export function setBusy(b) {
 export function renderHeader() {
   const c = cur();
   $('#ctitle').textContent = c.title;
-  $('#provSel').innerHTML = state.providers.map((p) => `<option value="${p.id}" ${p.id === c.provider ? 'selected' : ''}>${esc(p.name)}${p.key ? ' (key set)' : ''}</option>`).join('');
+  $('#provSel').innerHTML = state.providers.map((p) => `<option value="${p.id}" ${p.id === c.provider ? 'selected' : ''}>${esc(p.name)}${p.key ? ' (key set)' : p.noKey ? ' (local)' : ''}</option>`).join('');
   const p = prov(c.provider);
-  $('#modelList').innerHTML = (p ? p.models : []).map((m) => `<option value="${esc(m)}">`).join('');
-  $('#modelIn').value = c.model || '';
+  const models = p ? p.models : [];
+  $('#modelList').innerHTML = models.map((m) => `<option value="${esc(m)}">`).join('');
+  const sel = $('#modelSel');
+  const inp = $('#modelIn');
+  if (sel && inp) {
+    if (models.length) {
+      const inList = models.includes(c.model);
+      sel.hidden = false;
+      sel.innerHTML = models.map((m) => `<option value="${esc(m)}" ${m === c.model ? 'selected' : ''}>${esc(m)}</option>`).join('')
+        + `<option value="__custom__" ${!inList && c.model ? 'selected' : ''}>Custom model...</option>`;
+      inp.hidden = inList || !c.model;
+      if (!inList && c.model) inp.value = c.model;
+    } else {
+      sel.hidden = true;
+      inp.hidden = false;
+      inp.value = c.model || '';
+    }
+  } else if (inp) {
+    inp.value = c.model || '';
+  }
   const amBtn = $('#btnAgentMode');
   const pmBtn = $('#btnPlanMode');
   const undoBtn = $('#btnUndo');
@@ -337,6 +355,8 @@ export function bindChatEvents() {
     const p = prov(e.target.value);
     c.provider = p.id;
     c.model = p.models[0] || '';
+    state.settings.lastProvider = p.id;
+    state.settings.lastModel = c.model;
     save();
     renderHeader();
     if (!p.key && !p.noKey && !p.custom) {
@@ -344,11 +364,35 @@ export function bindChatEvents() {
       renderProviders();
       toast(`Add your ${p.name} key`);
       go('providers');
+    } else if (!p.models.length) {
+      fetchModels(p);
     }
   });
 
+  $('#modelSel')?.addEventListener('change', (e) => {
+    const v = e.target.value;
+    if (v === '__custom__') {
+      const inp = $('#modelIn');
+      inp.hidden = false;
+      inp.focus();
+      return;
+    }
+    cur().model = v;
+    state.settings.lastModel = v;
+    save();
+    renderHeader();
+  });
+
   $('#modelIn').addEventListener('input', (e) => {
-    cur().model = e.target.value.trim();
+    const m = e.target.value.trim();
+    cur().model = m;
+    state.settings.lastModel = m;
+    save();
+  });
+  $('#modelIn').addEventListener('change', (e) => {
+    const m = e.target.value.trim();
+    cur().model = m;
+    state.settings.lastModel = m;
     save();
   });
 

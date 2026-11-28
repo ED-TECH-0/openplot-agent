@@ -39,7 +39,8 @@
       <button class="btn" id="btnPlanMode" style="padding:6px 12px" hidden title="Toggle Plan / Build mode">Build</button>
       <button class="ibtn" id="btnUndo" hidden title="Undo last agent turn" aria-label="Undo last turn"></button>
       <select id="provSel" class="sel" aria-label="Provider"></select>
-      <input id="modelIn" class="sel model" list="modelList" placeholder="Model name" spellcheck="false" autocomplete="off" aria-label="Model">
+      <select id="modelSel" class="sel model" hidden aria-label="Select model"></select>
+      <input id="modelIn" class="sel model" list="modelList" placeholder="Model name (or add key)" spellcheck="false" autocomplete="off" aria-label="Model">
       <datalist id="modelList"></datalist>
       <button class="ibtn" id="btnExport" title="Export chat" aria-label="Export chat"></button>
       <button class="ibtn" id="btnNew" title="New chat" aria-label="New chat"></button>

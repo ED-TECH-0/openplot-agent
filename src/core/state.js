@@ -15,7 +15,12 @@ export function loadState() {
   let s = {};
   try { s = JSON.parse(store.get('openplot.v1') || '{}'); } catch {}
   const saved = new Map((s.providers || []).map((p) => [p.id, p]));
-  const providers = PRESETS.map((p) => ({ ...p, key: '', useProxy: !!p.proxy, models: [...p.models], ...(saved.get(p.id) || {}) }));
+  const providers = PRESETS.map((p) => {
+    const old = saved.get(p.id) || {};
+    const merged = { ...p, key: '', useProxy: !!p.proxy, models: [], ...old };
+    if (!merged.key && !p.noKey) merged.models = [];
+    return merged;
+  });
   const custom = (s.providers || []).filter((p) => p.custom);
   return {
     providers: [...providers, ...custom],
