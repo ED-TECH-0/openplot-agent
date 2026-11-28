@@ -33,14 +33,16 @@ export function newChat() {
 
 export function renderProviders() {
   const pane = $('#pane-providers');
+  const c = cur();
   pane.innerHTML = state.providers.map((p) => {
     const open = ui.openProv === p.id;
+    const activeModel = c.provider === p.id ? c.model : (p.models[0] || '');
     return `<div class="card" data-pid="${p.id}"><div class="row" data-act="prov-toggle" style="cursor:pointer"><span class="badge" style="background:${p.color || '#ccc'}">${esc(p.name[0])}</span><div class="grow"><div class="t1">${esc(p.name)}</div><div class="t2 psub">${p.key ? 'Key saved' : p.noKey ? 'No key needed' : 'No key yet'}, ${p.models.length} models</div></div><span class="dot ${p.key || p.noKey ? 'ok' : ''}"></span></div>`
       + (open ? `<div class="pbody">
         <label class="lbl">API key</label><input class="inp" type="password" data-f="key" value="${esc(p.key || '')}" placeholder="${p.noKey ? 'Not required' : 'Paste key'}" autocomplete="off" spellcheck="false">
         ${p.hint ? `<div class="note" style="margin:6px 2px 0">${esc(p.hint)}</div>` : ''}
         <label class="lbl">Base URL</label><input class="inp" data-f="base" value="${esc(p.base)}" spellcheck="false">
-        <label class="lbl">Models, one per line</label><textarea class="inp" data-f="models" spellcheck="false">${esc(p.models.join('\n'))}</textarea>
+        ${p.models.length ? `<label class="lbl">Model (${p.models.length} available)</label><select class="sel" data-f="activeModel">${p.models.map((m) => `<option value="${esc(m)}" ${m === activeModel ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>` : '<div class="note" style="margin:8px 2px 0">Paste your API key or click Fetch models to load available models.</div>'}
         <label class="chk"><span class="sw"><input type="checkbox" data-f="useProxy" ${p.useProxy ? 'checked' : ''}><i></i></span>Route through proxy (fixes CORS blocks)</label>
         <div class="btns"><button class="btn" data-act="prov-fetch">${icon('refresh', 15)}Fetch models</button><button class="btn pri" data-act="prov-use">Use in chat</button>${p.custom ? '<button class="btn bad" data-act="prov-del">Remove</button>' : ''}</div>
         <div class="status" id="st-${p.id}"></div></div>` : '')
@@ -84,12 +86,19 @@ export async function fetchModels(p, { fetcher = net, silent = false } = {}) {
     save();
     say(`Key works. ${p.models.length} models loaded.`, 'ok');
     if (typeof document !== 'undefined') {
-      const card = $(`[data-pid="${p.id}"]`);
-      if (card) {
-        const ta = $('textarea[data-f=models]', card);
-        if (ta) ta.value = p.models.join('\n');
-        const sub = $('.psub', card);
-        if (sub) sub.textContent = `${p.key ? 'Key saved' : p.noKey ? 'No key needed' : 'No key yet'}, ${p.models.length} models`;
+      if (ui.openProv === p.id) {
+        renderProviders();
+        const stAfter = $(`#st-${p.id}`);
+        if (stAfter) {
+          stAfter.textContent = `Key works. ${p.models.length} models loaded.`;
+          stAfter.className = 'status ok';
+        }
+      } else {
+        const card = $(`[data-pid="${p.id}"]`);
+        if (card) {
+          const sub = $('.psub', card);
+          if (sub) sub.textContent = `${p.key ? 'Key saved' : p.noKey ? 'No key needed' : 'No key yet'}, ${p.models.length} models`;
+        }
       }
       chatCallbacks.renderHeader();
     }
@@ -195,7 +204,7 @@ export function bindLibraryEvents() {
   $('#pane-providers').addEventListener('input', (e) => {
     const t = e.target;
     const card = t.closest('[data-pid]');
-    if (!card || !t.dataset.f) return;
+    if (!card || !t.dataset.f || t.dataset.f === 'activeModel') return;
     const p = prov(card.dataset.pid);
     let v = t.type === 'checkbox' ? t.checked : t.value;
     if (t.dataset.f === 'models') v = v.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
@@ -218,5 +227,20 @@ export function bindLibraryEvents() {
     }
   });
 
-  $('#pane-providers').addEventListener('change', () => chatCallbacks.renderHeader());
+  $('#pane-providers').addEventListener('change', (e) => {
+    const t = e.target;
+    const card = t.closest('[data-pid]');
+    if (card && t.dataset.f === 'activeModel') {
+      const p = prov(card.dataset.pid);
+      if (p) {
+        const c = cur();
+        c.provider = p.id;
+        c.model = t.value;
+        state.settings.lastProvider = p.id;
+        state.settings.lastModel = t.value;
+        save();
+      }
+    }
+    chatCallbacks.renderHeader();
+  });
 }
