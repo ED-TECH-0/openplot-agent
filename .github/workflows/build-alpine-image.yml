@@ -1,0 +1,31 @@
+name: Build Alpine v86 Image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU (linux/386)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: linux/386
+
+      - name: Build Alpine 9p rootfs
+        run: |
+          ./vm/image/build.sh
+          ./tests/image-smoke.sh
+
+      - name: Commit static 9p image files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vm/alpine-fs.json vm/alpine-rootfs-flat/
+          git diff --cached --quiet || git commit -m "Build Alpine x86 9p image for v86"
+          git push
